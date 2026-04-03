@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+news_curator.db
+.env
+*.egg-info/
+dist/
+build/
+.cache/
+.claude/

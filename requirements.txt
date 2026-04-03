@@ -1,0 +1,10 @@
+flask
+gunicorn
+feedparser
+requests
+groq
+scikit-learn
+numpy
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+sentence-transformers

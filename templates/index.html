@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Curator AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Source Sans 3',Georgia,serif;background:#faf9f6;color:#1a1a1a;min-height:100vh}
+
+/* ── Top Nav Bar ── */
+.topbar{
+    background:#1a1a1a;color:#fff;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0.6rem 2.5rem;font-size:0.78rem;
+    letter-spacing:0.5px;
+}
+.topbar-date{color:#bbb}
+.topbar-links{display:flex;gap:1.5rem}
+.topbar-links a{color:#ccc;text-decoration:none;transition:color 0.2s}
+.topbar-links a:hover{color:#fff}
+
+/* ── Header / Masthead ── */
+.masthead{
+    text-align:center;
+    padding:1.8rem 2rem 1rem;
+    border-bottom:3px double #1a1a1a;
+    background:#faf9f6;
+}
+.masthead h1{
+    font-family:'Playfair Display',Georgia,serif;
+    font-size:3rem;font-weight:900;
+    letter-spacing:-0.5px;color:#1a1a1a;
+    margin-bottom:0.2rem;
+}
+.masthead .tagline{
+    font-size:0.9rem;color:#777;
+    font-style:italic;letter-spacing:0.5px;
+}
+
+/* ── Nav Bar (categories) ── */
+.navbar{
+    display:flex;align-items:center;justify-content:center;
+    gap:0;
+    border-bottom:1px solid #ddd;
+    background:#fff;
+    padding:0;
+    position:sticky;top:0;z-index:50;
+    box-shadow:0 1px 3px rgba(0,0,0,0.04);
+}
+.nav-tab{
+    padding:0.85rem 1.4rem;
+    font-size:0.82rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:1.2px;
+    color:#555;cursor:pointer;
+    border:none;background:none;
+    font-family:'Source Sans 3',sans-serif;
+    border-bottom:3px solid transparent;
+    transition:all 0.2s ease;
+}
+.nav-tab:hover{color:#1a1a1a;background:#f5f5f0}
+.nav-tab.active{
+    color:#1a1a1a;
+    border-bottom-color:#c0392b;
+}
+
+/* ── Layout ── */
+.container{
+    max-width:1200px;margin:0 auto;
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:2rem;
+    padding:1.5rem 2rem;
+}
+@media(max-width:900px){
+    .container{grid-template-columns:1fr;padding:1rem}
+}
+
+/* ── Sidebar (right) ── */
+.sidebar{
+    border-left:1px solid #e0e0e0;
+    padding-left:1.8rem;
+}
+.sidebar-section{margin-bottom:1.8rem}
+.sidebar-title{
+    font-family:'Playfair Display',serif;
+    font-size:1.1rem;font-weight:700;
+    color:#1a1a1a;
+    padding-bottom:0.5rem;
+    border-bottom:2px solid #1a1a1a;
+    margin-bottom:0.8rem;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:0.8rem;
+}
+
+/* Trending */
+.trending-list{list-style:none}
+.trending-item{
+    display:flex;align-items:baseline;gap:0.6rem;
+    padding:0.55rem 0;
+    border-bottom:1px solid #eee;
+    transition:background 0.2s;
+}
+.trending-item:hover{background:#f9f9f5}
+.trending-num{
+    font-family:'Playfair Display',serif;
+    font-size:1.3rem;font-weight:800;color:#c0392b;
+    min-width:1.5rem;
+}
+.trending-topic{font-size:0.9rem;font-weight:600;color:#333}
+.trending-count{font-size:0.75rem;color:#999;margin-left:auto}
+
+/* Controls */
+.ctrl-label{
+    font-size:0.72rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:1px;
+    color:#888;margin-bottom:0.4rem;
+}
+.ctrl-input{
+    width:100%;padding:8px 12px;
+    border:1px solid #ddd;border-radius:4px;
+    font-size:0.85rem;font-family:inherit;
+    background:#fff;color:#333;
+    transition:border-color 0.2s;
+}
+.ctrl-input:focus{border-color:#333;outline:none}
+.ctrl-select{
+    width:100%;padding:8px 12px;
+    border:1px solid #ddd;border-radius:4px;
+    font-size:0.85rem;font-family:inherit;
+    background:#fff;color:#333;cursor:pointer;
+}
+.btn-fetch{
+    width:100%;padding:10px;margin-top:0.8rem;
+    background:#1a1a1a;color:#fff;
+    border:none;border-radius:4px;
+    font-size:0.85rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:1px;
+    cursor:pointer;font-family:inherit;
+    transition:background 0.2s;
+}
+.btn-fetch:hover{background:#333}
+.btn-clear{
+    width:100%;padding:8px;margin-top:0.5rem;
+    background:none;color:#999;
+    border:1px solid #ddd;border-radius:4px;
+    font-size:0.78rem;cursor:pointer;
+    font-family:inherit;transition:all 0.2s;
+}
+.btn-clear:hover{border-color:#999;color:#555}
+.stats-line{
+    font-size:0.8rem;color:#999;
+    text-align:center;margin-top:0.5rem;
+}
+
+/* ── Articles Feed ── */
+.feed{}
+.article{
+    padding:1.5rem 0;
+    border-bottom:1px solid #e5e5e0;
+    animation:fadeIn 0.4s ease both;
+}
+.article:first-child{padding-top:0}
+.article-top{
+    display:flex;align-items:flex-start;
+    justify-content:space-between;gap:1rem;
+}
+.article-category{
+    font-size:0.68rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:1.5px;
+    color:#c0392b;
+    margin-bottom:0.4rem;
+}
+.article-title{
+    font-family:'Playfair Display',Georgia,serif;
+    font-size:1.45rem;font-weight:700;
+    line-height:1.4;color:#1a1a1a;
+    margin-bottom:0.4rem;
+}
+.article-meta{
+    font-size:0.8rem;color:#888;
+    margin-bottom:0.5rem;
+    display:flex;gap:0.8rem;align-items:center;
+}
+.article-meta .source{font-weight:600;color:#555}
+.article-covered{
+    font-size:0.78rem;color:#888;
+    font-style:italic;margin-bottom:0.4rem;
+}
+.article-body{
+    font-size:0.98rem;line-height:1.8;
+    color:#444;margin-bottom:0.8rem;
+}
+.article-actions{
+    display:flex;gap:0.5rem;flex-wrap:wrap;
+    align-items:center;
+}
+.btn-action{
+    padding:6px 16px;
+    font-size:0.78rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:0.8px;
+    border:1px solid #ccc;border-radius:3px;
+    background:#fff;color:#555;
+    cursor:pointer;font-family:inherit;
+    transition:all 0.2s;
+}
+.btn-action:hover{border-color:#333;color:#1a1a1a}
+.btn-action.loading{opacity:0.5;pointer-events:none}
+.btn-link{
+    padding:6px 16px;
+    font-size:0.78rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:0.8px;
+    border:1px solid #ccc;border-radius:3px;
+    background:#fff;color:#555;
+    text-decoration:none;
+    transition:all 0.2s;
+}
+.btn-link:hover{border-color:#333;color:#1a1a1a}
+
+/* Result boxes */
+.result-box{
+    margin-top:0.8rem;padding:1rem;
+    border-left:3px solid #ccc;
+    background:#f9f9f5;
+    font-size:0.92rem;line-height:1.7;
+    color:#444;display:none;
+    animation:fadeIn 0.3s ease;
+}
+.result-box.visible{display:block}
+.result-box.summary{border-left-color:#27ae60}
+.result-box.rewrite{border-left-color:#2980b9}
+.result-box.related{border-left-color:#8e44ad;padding:0.5rem 0;background:none}
+.related-item{
+    padding:0.6rem 1rem;
+    border-bottom:1px solid #eee;
+    transition:background 0.2s;
+}
+.related-item:last-child{border-bottom:none}
+.related-item:hover{background:#f5f5f0}
+.related-item .r-title{font-size:0.9rem;font-weight:600;color:#333}
+.related-item .r-meta{font-size:0.75rem;color:#999}
+
+/* ── Toast ── */
+.toast-container{
+    position:fixed;top:1rem;right:1rem;
+    z-index:9999;display:flex;flex-direction:column;gap:8px;
+}
+.toast{
+    padding:10px 20px;border-radius:4px;
+    font-size:0.85rem;font-weight:500;color:#fff;
+    animation:slideIn 0.3s ease, fadeOut 0.3s ease 3s forwards;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+}
+.toast-success{background:#27ae60}
+.toast-error{background:#c0392b}
+.toast-info{background:#2c3e50}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeOut{to{opacity:0;transform:translateY(-10px)}}
+
+/* ── Loading ── */
+.loading-overlay{
+    display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+    background:rgba(250,249,246,0.85);z-index:100;
+    justify-content:center;align-items:center;
+    flex-direction:column;gap:1rem;
+}
+.loading-overlay.visible{display:flex}
+.spinner{
+    width:36px;height:36px;
+    border:3px solid #eee;border-top-color:#1a1a1a;
+    border-radius:50%;animation:spin 0.7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:0.9rem;color:#888}
+
+/* ── Empty State ── */
+.empty-state{text-align:center;padding:5rem 2rem}
+.empty-state h2{
+    font-family:'Playfair Display',serif;
+    font-size:1.8rem;color:#333;margin-bottom:0.5rem;
+}
+.empty-state p{color:#888;font-size:1rem}
+
+/* ── Footer ── */
+.site-footer{
+    text-align:center;padding:2rem;
+    border-top:1px solid #e5e5e0;
+    color:#aaa;font-size:0.78rem;
+    margin-top:2rem;
+}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+    <div class="topbar-date" id="current-date"></div>
+    <div class="topbar-links">
+        <span id="live-indicator" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;" onclick="toggleAutoRefresh()" title="Click to toggle auto-refresh">
+            <span id="live-dot" style="width:8px;height:8px;border-radius:50%;background:#27ae60;display:inline-block;animation:pulse 2s infinite;"></span>
+            <span id="live-text">LIVE — Auto-refresh every 5 min</span>
+        </span>
+    </div>
+</div>
+
+<!-- Masthead -->
+<div class="masthead">
+    <h1>The News Curator</h1>
+    <div class="tagline">Intelligent Curation &middot; AI-Powered Filtering &middot; Personalized Reading</div>
+</div>
+
+<!-- Category Nav -->
+<nav class="navbar" id="cat-tabs">
+    <button class="nav-tab active" data-cat="All" onclick="switchTab(this)">All</button>
+    {% for c in categories %}
+    <button class="nav-tab" data-cat="{{ c }}" onclick="switchTab(this)">{{ c }}</button>
+    {% endfor %}
+</nav>
+
+<div class="toast-container" id="toasts"></div>
+<div class="loading-overlay" id="loader">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loader-text">Loading...</div>
+</div>
+
+<!-- Main Layout -->
+<div class="container">
+    <!-- Left: Articles -->
+    <div class="feed" id="articles-container"></div>
+
+    <!-- Right: Sidebar -->
+    <aside class="sidebar">
+        <!-- Trending -->
+        <div class="sidebar-section">
+            <div class="sidebar-title">Trending</div>
+            <ul class="trending-list" id="trending-list">
+                <li style="color:#999;font-size:0.85rem;">Loading...</li>
+            </ul>
+        </div>
+
+        <!-- Controls -->
+        <div class="sidebar-section">
+            <div class="sidebar-title">Search</div>
+            <div class="ctrl-label">Keywords</div>
+            <input class="ctrl-input" type="text" id="keywords" placeholder="AI, startups, climate...">
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-title">Preferences</div>
+            <div class="ctrl-label" style="margin-top:0.5rem;">Reading Tone</div>
+            <select class="ctrl-select" id="tone">
+                {% for t in tones %}
+                <option value="{{ t }}">{{ t }}</option>
+                {% endfor %}
+                <option value="Custom">Custom</option>
+            </select>
+            <input class="ctrl-input" type="text" id="custom-tone" placeholder="Your custom tone..." style="margin-top:6px;display:none;">
+        </div>
+
+        <div class="sidebar-section">
+            <button class="btn-fetch" id="btn-fetch" onclick="fetchNews()">Fetch Latest News</button>
+            <button class="btn-clear" onclick="clearAll()">Clear All Articles</button>
+            <div class="stats-line" id="stats-line">0 articles</div>
+        </div>
+    </aside>
+</div>
+
+<footer class="site-footer">
+    News Curator AI &middot; Powered by Groq, Sentence Transformers &amp; TF-IDF &middot; Built with Flask
+</footer>
+
+<script>
+// ═══ State ═══
+let currentCat = 'All';
+let articlesCache = [];
+
+// ═══ Date ═══
+document.getElementById('current-date').textContent =
+    new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// ═══ Tone toggle ═══
+document.getElementById('tone').addEventListener('change', function(){
+    document.getElementById('custom-tone').style.display = this.value==='Custom'?'block':'none';
+});
+
+// ═══ Helpers ═══
+function showLoader(t){document.getElementById('loader-text').textContent=t||'Loading...';document.getElementById('loader').classList.add('visible')}
+function hideLoader(){document.getElementById('loader').classList.remove('visible')}
+function toast(msg,type='info'){
+    const t=document.createElement('div');t.className='toast toast-'+type;t.textContent=msg;
+    document.getElementById('toasts').appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+async function api(url,opts){const r=await fetch(url,opts);if(!r.ok)throw new Error('API error');return r.json()}
+function esc(s){if(!s)return '';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ═══ Fetch News ═══
+async function fetchNews(){
+    showLoader('Fetching & processing articles...');
+    try{
+        const kw=document.getElementById('keywords').value;
+        const r=await api('/api/fetch-news',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({feeds:{{ feeds | tojson }},keywords:kw})});
+        toast('Fetched '+r.new_articles+' new articles','success');
+        await loadAll();
+    }catch(e){toast('Error fetching news','error')}
+    hideLoader();
+}
+
+// ═══ Clear ═══
+async function clearAll(){
+    await api('/api/clear',{method:'POST'});
+    toast('Cleared all articles','info');
+    await loadAll();
+}
+
+// ═══ Load All ═══
+async function loadAll(){await Promise.all([loadStats(),loadTrending(),loadArticles()])}
+
+async function loadStats(){
+    const s=await api('/api/stats');
+    let statusText = s.articles+' articles';
+    if(s.fetching) statusText += ' — fetching new...';
+    else if(s.last_fetch) statusText += ' — last update: '+s.last_fetch.split(' ')[1];
+    document.getElementById('stats-line').textContent = statusText;
+
+    // Update live indicator
+    const dot = document.getElementById('live-dot');
+    const text = document.getElementById('live-text');
+    if(s.fetching){
+        dot.style.background='#f39c12';
+        text.textContent='FETCHING NEW ARTICLES...';
+    } else {
+        dot.style.background='#27ae60';
+        const ago = s.last_fetch ? timeAgo(s.last_fetch) : 'never';
+        text.textContent='LIVE — Last updated '+ago;
+    }
+}
+
+function timeAgo(dateStr){
+    const diff = Math.floor((Date.now() - new Date(dateStr).getTime())/1000);
+    if(diff<60) return diff+'s ago';
+    if(diff<3600) return Math.floor(diff/60)+'m ago';
+    return Math.floor(diff/3600)+'h ago';
+}
+
+async function loadTrending(){
+    const topics=await api('/api/trending');
+    const list=document.getElementById('trending-list');
+    if(!topics.length){list.innerHTML='<li style="color:#999;font-size:0.85rem;padding:0.5rem 0;">Fetch news to see trends.</li>';return}
+    list.innerHTML=topics.map((t,i)=>
+        `<li class="trending-item">
+            <span class="trending-num">${i+1}</span>
+            <span class="trending-topic">${esc(t.topic)}</span>
+            <span class="trending-count">${t.articles} articles</span>
+        </li>`
+    ).join('');
+}
+
+// ═══ Articles ═══
+async function loadArticles(){
+    const kw=document.getElementById('keywords').value;
+    articlesCache=await api('/api/articles?category='+encodeURIComponent(currentCat)+'&keyword='+encodeURIComponent(kw));
+    renderArticles();
+}
+
+function renderArticles(){
+    const c=document.getElementById('articles-container');
+    if(!articlesCache.length){
+        c.innerHTML='<div class="empty-state"><h2>No Articles</h2><p>Click "Fetch Latest News" to pull articles from across the web.</p></div>';
+        return;
+    }
+    c.innerHTML=articlesCache.map((a,i)=>{
+        const preview=a.content?(a.content.length>350?a.content.slice(0,350)+'...':a.content):'';
+        const covered=a.other_sources&&a.other_sources.length?
+            '<div class="article-covered">Also reported by: '+a.other_sources.join(', ')+'</div>':'';
+        return `
+        <article class="article" style="animation-delay:${i*0.04}s">
+            ${a.category?'<div class="article-category">'+esc(a.category)+'</div>':''}
+            <div class="article-title">${esc(a.title)}</div>
+            <div class="article-meta">
+                <span class="source">${esc(a.source)}</span>
+                <span>${a.published_date||''}</span>
+            </div>
+            ${covered}
+            <div class="article-body">${esc(preview)}</div>
+            <div class="article-actions">
+                <button class="btn-action" onclick="doRewrite(this,${a.id})">Rewrite</button>
+                <button class="btn-action" onclick="doSummarize(this,${a.id})">Summarize</button>
+                <button class="btn-action" onclick="doRelated(this,${a.id})">Related</button>
+                ${a.url?'<a href="'+esc(a.url)+'" target="_blank" class="btn-link">Read Original &rarr;</a>':''}
+            </div>
+            <div class="result-box rewrite" id="rw-${a.id}"></div>
+            <div class="result-box summary" id="sm-${a.id}"></div>
+            <div class="result-box related" id="rl-${a.id}"></div>
+        </article>`;
+    }).join('');
+}
+
+// ═══ Actions ═══
+function getArticle(id){return articlesCache.find(a=>a.id===id)}
+
+async function doSummarize(btn,id){
+    const a=getArticle(id);if(!a)return;btn.classList.add('loading');
+    try{
+        const r=await api('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({title:a.title,content:a.content||''})});
+        const box=document.getElementById('sm-'+id);box.textContent=r.summary;box.classList.add('visible');
+    }catch(e){toast('Summarization failed','error')}
+    btn.classList.remove('loading');
+}
+
+async function doRewrite(btn,id){
+    const a=getArticle(id);if(!a)return;
+    const tone=document.getElementById('tone').value;
+    const ct=document.getElementById('custom-tone').value;
+    btn.classList.add('loading');
+    try{
+        const r=await api('/api/rewrite',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({title:a.title,content:a.content||'',tone,custom_tone:ct})});
+        const box=document.getElementById('rw-'+id);box.textContent=r.rewritten;box.classList.add('visible');
+    }catch(e){toast('Rewrite failed','error')}
+    btn.classList.remove('loading');
+}
+
+async function doRelated(btn,id){
+    btn.classList.add('loading');
+    try{
+        const items=await api('/api/related/'+id);
+        const box=document.getElementById('rl-'+id);
+        if(items.length){
+            box.innerHTML=items.map(r=>
+                `<div class="related-item">
+                    <div class="r-title">${esc(r.title)}</div>
+                    <div class="r-meta">${esc(r.source)} &mdash; similarity: ${r.similarity}</div>
+                </div>`
+            ).join('');
+        }else{box.innerHTML='<div style="padding:0.5rem;color:#999;">No related articles found.</div>'}
+        box.classList.add('visible');
+    }catch(e){toast('Failed to load related','error')}
+    btn.classList.remove('loading');
+}
+
+// ═══ Tabs ═══
+function switchTab(el){
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');currentCat=el.dataset.cat;loadArticles();
+}
+
+// ═══ Realtime Polling — checks for new data every 30s ═══
+let lastArticleCount = 0;
+let pollTimer = null;
+const POLL_INTERVAL = 30 * 1000; // 30 seconds
+
+async function pollForUpdates(){
+    try{
+        const s = await api('/api/stats');
+        // If article count changed, refresh the UI
+        if(s.articles !== lastArticleCount && lastArticleCount > 0){
+            toast('+' + (s.articles - lastArticleCount) + ' new articles added', 'success');
+            await loadAll();
+        }
+        lastArticleCount = s.articles;
+
+        // Update status bar
+        let statusText = s.articles+' articles';
+        if(s.fetching) statusText += ' — fetching new...';
+        else if(s.last_fetch) statusText += ' — last update: '+s.last_fetch.split(' ')[1];
+        document.getElementById('stats-line').textContent = statusText;
+
+        const dot = document.getElementById('live-dot');
+        const text = document.getElementById('live-text');
+        if(s.fetching){
+            dot.style.background='#f39c12';
+            text.textContent='FETCHING NEW ARTICLES...';
+        } else {
+            dot.style.background='#27ae60';
+            const ago = s.last_fetch ? timeAgo(s.last_fetch) : 'starting...';
+            text.textContent='LIVE — Updated '+ago;
+        }
+    }catch(e){}
+}
+
+function startPolling(){
+    if(pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollForUpdates, POLL_INTERVAL);
+}
+
+function toggleAutoRefresh(){
+    const dot = document.getElementById('live-dot');
+    const text = document.getElementById('live-text');
+    if(pollTimer){
+        clearInterval(pollTimer); pollTimer=null;
+        dot.style.background='#999';dot.style.animation='none';
+        text.textContent='LIVE UPDATES PAUSED';
+        toast('Live updates paused','info');
+    } else {
+        dot.style.animation='pulse 2s infinite';
+        startPolling();
+        toast('Live updates resumed','success');
+    }
+}
+
+// ═══ Init ═══
+async function init(){
+    await loadAll();
+    const s = await api('/api/stats');
+    lastArticleCount = s.articles;
+    startPolling();
+}
+init();
+</script>
+</body>
+</html>
